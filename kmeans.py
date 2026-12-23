@@ -1,4 +1,3 @@
-import image_conversion
 import metrics
 import random
 
@@ -23,32 +22,41 @@ def assign(data):
         dist = check_dist_to_centr(point)
         nearest = min(dist)
         index = dist.index(nearest)
-        clusters[index].append(point)
+        for cluster_index, cluster in enumerate(clusters):
+            if cluster_index != index:
+                while point in cluster:
+                    cluster.remove(point)
+        if point not in clusters[index]:
+            clusters[index].append(point)
 
-#NOT WORKING
 def calc_new_centr(cluster):
+    if cluster == []:
+        return
     s = 0
     cent = []
     for i in range(len(cluster[0])):
         for j in range(len(cluster)):
             s = s + cluster[j][i]
-        cent.append(s/len(cluster[j]))
+        cent.append(s/len(cluster))
+        s=0
     centroids.append(cent)
 
-    print(clusters)
-    print(centroids)
 
 
 
 def calc_centroids():
-    prev_centroids = centroids
+    prev_centroids[:] = centroids
     centroids.clear()
     for cluster in clusters:
         calc_new_centr(cluster)
 
 def main(data, k):
     inital(data, k)
-    assign(data)
-    calc_centroids()
+    while(prev_centroids != centroids):
+        assign(data)
+        calc_centroids()
+    print(clusters)
+    
 
-main([(1,2),(2,3),(1,4),(10,23),(22,30),(17,25)], 2)
+
+#main([(1,2),(2,3),(1,4),(10,23),(22,30),(17,25)], 2)

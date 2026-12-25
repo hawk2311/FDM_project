@@ -1,21 +1,16 @@
-import math
+import numpy as np
+
 
 def euclidean(p, q):
-    val = 0
-    for i in range(0, len(p)):
-        val = val + pow((p[i]-q[i]),2)
-
-    return math.sqrt(val)
+    p, q = np.asarray(p), np.asarray(q)
+    return np.linalg.norm(p - q, axis=-1)
 
 
-def manhatten(p, q):
-    val = 0
-    for i in range(0, len(p)):
-        val = val + abs(p[i]-q[i])
-    
-    return val
+def manhattan(p, q):
+    p, q = np.asarray(p), np.asarray(q)
+    return np.sum(np.abs(p - q), axis=-1)
+
 
 def maximum(p, q):
-    x = [abs(p[i]-q[i]) for i in range(0, len(p))]
-    return max(x)
-
+    p, q = np.asarray(p), np.asarray(q)
+    return np.max(np.abs(p - q), axis=-1)

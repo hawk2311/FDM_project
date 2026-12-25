@@ -1,62 +1,75 @@
+import numpy as np
 import metrics
-import random
 
-centroids = []
-prev_centroids = []
+centroids = np.array([])
+prev_centroids = np.array([])
 clusters = []
 
+
 def inital(data, k):
-    for i in range(k):
-        val = random.choice(data)
-        centroids.append(val)
-        clusters.append([])
+    global centroids, prev_centroids, clusters
+    data = np.asarray(data, dtype=float)
+
+    # k zufällige, eindeutige Indizes als Start-Centroide wählen
+    indices = np.random.choice(len(data), size=k, replace=False)
+    centroids = data[indices].copy()
+    prev_centroids = np.zeros_like(centroids)
+    clusters = [np.empty((0, data.shape[1])) for _ in range(k)]
+
 
 def check_dist_to_centr(point):
-    dist = []
-    for centr in centroids:
-        dist.append(metrics.euclidean(point, centr))
-    return dist
+    # Berechnet die Distanz eines Punktes zu allen Centroiden auf einmal
+    return metrics.euclidean(point, centroids)
+
+
+labels = np.array([], dtype=int)
 
 def assign(data):
-    for point in data:
+    global clusters, labels
+    data = np.asarray(data, dtype=float)
+
+    new_clusters = [[] for _ in range(len(centroids))]
+    new_labels = np.empty(len(data), dtype=int)
+
+    for i, point in enumerate(data):
         dist = check_dist_to_centr(point)
-        nearest = min(dist)
-        index = dist.index(nearest)
-        for cluster_index, cluster in enumerate(clusters):
-            if cluster_index != index:
-                while point in cluster:
-                    cluster.remove(point)
-        if point not in clusters[index]:
-            clusters[index].append(point)
+        index = np.argmin(dist)
+        new_clusters[index].append(point)
+        new_labels[i] = index
 
-def calc_new_centr(cluster):
-    if cluster == []:
-        return
-    s = 0
-    cent = []
-    for i in range(len(cluster[0])):
-        for j in range(len(cluster)):
-            s = s + cluster[j][i]
-        cent.append(s/len(cluster))
-        s=0
-    centroids.append(cent)
+    labels = new_labels
+    clusters = [
+        np.array(c) if len(c) > 0 else np.empty((0, data.shape[1]))
+        for c in new_clusters
+    ]
 
 
+def calc_new_centr(cluster, old_centr):
+    if len(cluster) == 0:
+        return old_centr
+    # Mittelwert spaltenweise (axis=0) mit NumPy statt Doppelschleife
+    return np.mean(cluster, axis=0)
 
 
 def calc_centroids():
-    prev_centroids[:] = centroids
-    centroids.clear()
-    for cluster in clusters:
-        calc_new_centr(cluster)
+    global prev_centroids, centroids
+    prev_centroids = centroids.copy()
+    centroids = np.array([
+        calc_new_centr(cluster, prev_centroids[i])
+        for i, cluster in enumerate(clusters)
+    ])
+
 
 def main(data, k):
+    data = np.asarray(data, dtype=float)
     inital(data, k)
-    while(prev_centroids != centroids):
+
+    # Bei NumPy-Arrays prüft man Gleichheit mit np.array_equal / np.allclose
+    while not np.allclose(prev_centroids, centroids):
         assign(data)
         calc_centroids()
+
     print(clusters)
-    
 
 
-#main([(1,2),(2,3),(1,4),(10,23),(22,30),(17,25)], 2)
+main([(1, 2), (2, 3), (1, 4), (10, 23), (22, 30), (17, 25)], 2)

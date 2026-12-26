@@ -8,8 +8,6 @@ clusters = []
 
 def inital(data, k):
     global centroids, prev_centroids, clusters
-    data = np.asarray(data, dtype=float)
-
     # k zufällige, eindeutige Indizes als Start-Centroide wählen
     indices = np.random.choice(len(data), size=k, replace=False)
     centroids = data[indices].copy()
@@ -26,7 +24,6 @@ labels = np.array([], dtype=int)
 
 def assign(data):
     global clusters, labels
-    data = np.asarray(data, dtype=float)
 
     new_clusters = [[] for _ in range(len(centroids))]
     new_labels = np.empty(len(data), dtype=int)
@@ -48,7 +45,7 @@ def calc_new_centr(cluster, old_centr):
     if len(cluster) == 0:
         return old_centr
     # Mittelwert spaltenweise (axis=0) mit NumPy statt Doppelschleife
-    return np.mean(cluster, axis=0)
+    return np.mean(cluster)
 
 
 def calc_centroids():
@@ -61,7 +58,7 @@ def calc_centroids():
 
 
 def main(data, k):
-    data = np.asarray(data, dtype=float)
+    data = np.asarray(data)
     inital(data, k)
 
     # Bei NumPy-Arrays prüft man Gleichheit mit np.array_equal / np.allclose
@@ -72,4 +69,4 @@ def main(data, k):
     print(clusters)
 
 
-main([(1, 2), (2, 3), (1, 4), (10, 23), (22, 30), (17, 25)], 2)
+main(np.array([(1, 2), (2, 3), (1, 4), (10, 23), (22, 30), (17, 25)]), 2)

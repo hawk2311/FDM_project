@@ -2,12 +2,11 @@ from PIL import Image
 import numpy as np
 
 
-def image_as_vector(name, as_float=True):
-    """Lädt ein Bild und gibt (pixel_vectors, original_shape) zurück."""
+def image_as_vector(name):
     img = Image.open(name).convert("RGB")
-    arr = np.asarray(img, dtype=float if as_float else np.uint8)
-    original_shape = arr.shape  # (Höhe, Breite, 3)
-    return arr.reshape(-1, 3), original_shape
+    arr = np.array(img)
+    #original_shape = arr.shape  # (Höhe, Breite, 3)
+    return arr
 
 
 def clusters_to_image(labels, centroids, original_shape, save_path=None):

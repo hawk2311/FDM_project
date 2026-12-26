@@ -17,10 +17,10 @@ import image_conversion
 import kmeans
 
 # 1. Bild laden (liefert Pixel-Vektoren und Original-Dimensionen)
-pixel_data, original_shape = image_conversion.image_as_vector("giraffe.jpeg")
+pixel_data = image_conversion.image_as_vector("Giraffa_camelopardalis_head_(Profil).jpg")
 
 # 2. K-Means ausführen (z. B. mit 5 Farben)
-kmeans.main(pixel_data, k=5)
+kmeans.main(pixel_data, k=40)
 
 # 3. Segmentiertes Bild erzeugen und speichern
 image_conversion.clusters_to_image(

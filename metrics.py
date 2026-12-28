@@ -12,3 +12,4 @@ def manhattan(p, q):
 
 def maximum(p, q):
     return np.max(np.abs(p - q))
+

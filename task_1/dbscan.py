@@ -1,71 +1,81 @@
+from collections import deque
 import numpy as np
 import metrics
 
 labels = np.array([]) #labels used to assign datapoint to cluster
-core_points = [] 
-non_core_points = []
+core_points = []      #speichert jetzt Indizes statt Koordinaten
+non_core_points = []  #speichert jetzt Indizes statt Koordinaten
+neighbors_map = {}    #zwischenspeicher für bereits gefundene Nachbarn
 
 
 def initial(data, eps, minpts):
-    #Create inital labels and find core points
-    global labels, core_points, non_core_points
-    labels = np.full(len(data), -1, dtype=int) #every datapoint gets a label of -1 (unassigned) at the beginning
+    #Create initial labels and find core points
+    global labels, core_points, non_core_points, neighbors_map
+    labels = np.full(len(data), -1, dtype=int) #every datapoint gets a label of -1 (unassigned)
+    core_points = []
+    non_core_points = []
+    neighbors_map = {}
 
-    #create a list of core points and add all other in list on non core points
-    for point in data:
+    #create a list of core point indices and add all others to non_core_points
+    for i, point in enumerate(data):
         neighbors = []
-        for other_point in data:
+        for j, other_point in enumerate(data):
             if metrics.manhattan(point, other_point) <= eps:
-                neighbors.append(other_point)
+                neighbors.append(j)
+        
         if len(neighbors) >= minpts:
-            core_points.append(point)
+            core_points.append(i)
+            neighbors_map[i] = neighbors #Nachbarn direkt für später speichern
         else:
-            non_core_points.append(point)
+            non_core_points.append(i)
     
 
-def find_neighbors(point, eps):
-    #simple function to find all neighbors of a point within eps distance
-    neighbors = []
-    for other_point in core_points:
-        if metrics.manhattan(point, other_point) <= eps:
-            neighbors.append(other_point)
-    return neighbors
+def find_neighbors(point_idx):
+    #liest die in initial() bereits berechneten Nachbarn einfach aus
+    return [n for n in neighbors_map[point_idx] if n in core_set]
 
-def expand_cluster(core, cluster_id, data, eps):
-    neighbors = find_neighbors(core, eps)
-    #find inital neighbors of the core point and assign them to the current cluster
-    for neighbor in neighbors:
-        if labels[np.where((data == neighbor).all(axis=1))[0][0]] == -1: #if the neighbor is unassigned
-            labels[np.where((data == neighbor).all(axis=1))[0][0]] = cluster_id #assign the neighbor to the current cluster
 
-    #neighbors list acts as a queue to check all neighbors of the core point and their neighbors until there are no more neighbors to check
+def expand_cluster(core_idx, cluster_id):
+    #deque statt list für schnelles popleft() in O(1)
+    neighbors = deque(find_neighbors(core_idx))
+    
+    #find initial neighbors of the core point and assign them to the current cluster
+    for neighbor_idx in neighbors:
+        if labels[neighbor_idx] == -1: #if the neighbor is unassigned
+            labels[neighbor_idx] = cluster_id
+
+    #neighbors deque acts as a queue to check all neighbors and their neighbors
     while neighbors:
-        current_point = neighbors.pop(0)
-        current_neighbors = find_neighbors(current_point, eps)
-        if len(current_neighbors) >= 1: #at least one neighbor found 
-            for neighbor in current_neighbors:
-                if labels[np.where((data == neighbor).all(axis=1))[0][0]] == -1: #if the neighbor is unassigned
-                    labels[np.where((data == neighbor).all(axis=1))[0][0]] = cluster_id #assign the neighbor to the current cluster
-                    neighbors.append(neighbor) #add the neighbor to the list of neighbors to be checked
+        current_idx = neighbors.popleft()
+        current_neighbors = find_neighbors(current_idx)
+        for neighbor_idx in current_neighbors:
+            if labels[neighbor_idx] == -1: #if the neighbor is unassigned
+                labels[neighbor_idx] = cluster_id
+                neighbors.append(neighbor_idx)
 
     return True
 
-def find_cluster(data, eps):
-    global labels, core_points, non_core_points
-    cluster_id = 1
-    for core in core_points: 
-        if labels[np.where((data == core).all(axis=1))[0][0]] == -1: #if the core point is unassigned
-            if expand_cluster(core, cluster_id, data, eps):
-                cluster_id += 1 #continue to the next cluster id if the current cluster has been expanded
 
-    #after checking all core points, assign non-core points to the cluster of the nearest core point 
-    for non_core in non_core_points:
-        for core in core_points:
-            if metrics.manhattan(non_core, core) <= eps:
-                labels[np.where((data == non_core).all(axis=1))[0][0]] = labels[np.where((data == core).all(axis=1))[0][0]] #assign the non-core point to the cluster of the core point
+def find_cluster(data, eps):
+    global labels, core_points, non_core_points, core_set
+    core_set = set(core_points) #für O(1)-Abfragen in find_neighbors
+    cluster_id = 1
+    
+    for core_idx in core_points: 
+        if labels[core_idx] == -1: #if the core point is unassigned
+            if expand_cluster(core_idx, cluster_id):
+                cluster_id += 1
+
+    #after checking all core points, assign non-core points to the cluster of a reachable core point
+    for non_core_idx in non_core_points:
+        assigned = False
+        for core_idx in core_points:
+            if metrics.manhattan(data[non_core_idx], data[core_idx]) <= eps:
+                labels[non_core_idx] = labels[core_idx]
+                assigned = True
                 break
-            else:
-                labels[np.where((data == non_core).all(axis=1))[0][0]] = 0 #assign the non-core point to noise if it is not within eps of any core point
+        if not assigned:
+            labels[non_core_idx] = 0 #Noise, erst setzen wenn wirklich keiner gepasst hat
             
 
 def main(data, eps, minpts):
@@ -73,12 +83,10 @@ def main(data, eps, minpts):
     find_cluster(data, eps)
 
     #For Debugging
-    #print("Core Points:", np.asarray(core_points))
-    # print("Non-Core Points:", np.asarray(non_core_points))
-    # print("------------------------")
-    # for point in data:
-    #     print("Point:", point, "Label:", labels[np.where((data == point).all(axis=1))[0][0]])
+    #print("Core Points:", data[core_points])
+    #print("Non-Core Points:", data[non_core_points])
+    #print("------------------------")
+    #for i, point in enumerate(data):
+    #    print("Point:", point, "Label:", labels[i])
     
     return labels
-
-#main(np.array([(1,1),(1,2),(1,3),(1.5,1.5),(2,1),(2,2),(3,1.5),(3,2),(10,5),(10,6),(10.5,5),(11,6),(10.5,7),(11.5,5),(2,10),(5,5)]), eps=2, minpts=5)

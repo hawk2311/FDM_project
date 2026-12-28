@@ -2,25 +2,41 @@
 
 import image_conversion
 import kmeans
+import dbscan
+import argparse
 import numpy as np
 
+
 #Test run
+# pixel_data, original_shape = image_conversion.image_as_vector("giraffe.jpeg")
+# kmeans.main(pixel_data, k=4, max_iterations=100)  
+# image_conversion.clusters_to_image(kmeans.labels, kmeans.centroids, original_shape, "output_kmeans.jpg")
 
-pixel_data, original_shape = image_conversion.image_as_vector("Giraffa_camelopardalis_head_(Profil).jpg")
 
-# 2. K-Means ausführen (z. B. mit 5 Farben)
-kmeans.main(pixel_data, k=4)  
 
-# # 3. Segmentiertes Bild erzeugen und speichern
-# image_conversion.clusters_to_image(
-#     kmeans.labels,
-#     kmeans.centroids,
-#     save_path="output_segmented.jpg"
-# )
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Cluster images represented by its vector in the RGB space, using k-means and DBSCAN algorithm.")
 
-# test = np.array([(1, 2, 6), (2, 3, 7), (1, 4, 8), (10, 23, 24), (22, 30, 31), (17, 25, 26)])
+    parser.add_argument('-i','--image', type=str, default="./giraffe.jpeg", help='Path to the input image.')
+    parser.add_argument('-a','--algorithm', type=str, default='kmeans', help='Clustering algorithm to use (kmeans, dbscan).')
+    parser.add_argument('-k','--k', type=int, default=4, help='Number of clusters for k-means.')
+    parser.add_argument('-e','--eps', type=float, default=5.0, help='Epsilon parameter for DBSCAN.')
+    parser.add_argument('-m','--minpts', type=int, default=30, help='Minimum points parameter for DBSCAN.')
+    parser.add_argument('-M','--metric', type=str, default='euclidean', help='Metric to use (euclidean, manhattan, maximum).')
+    parser.add_argument('-I','--max_iters', type=int, default=100, help='Maximum iterations for k-means.')
+    parser.add_argument('-o','--output_path', type=str, default="./clustered_image.jpg", help='Path to save the clustered image.')
+    parser.add_argument('-d','--downsample', type=int, default=10, help='Downsampling factor for the image.')
 
-# print("Test data:", test)
-# print("Shape:", test.shape)
+    args = parser.parse_args()
 
-#TODO: add parser arguments
+    pixel_data, shape = image_conversion.image_as_vector(args.image, args.downsample)
+
+    if args.algorithm == 'kmeans':
+        centroids, labels = kmeans.main(pixel_data, args.k, args.max_iters)
+        image_conversion.image_after_kmeans(labels, centroids, shape, args.output_path)
+    elif args.algorithm == 'dbscan':
+        labels = dbscan.main(pixel_data, args.eps, args.minpts)
+        image_conversion.image_after_dbscan(labels, pixel_data, shape, args.output_path)
+    else:
+        print("Invalid algorithm choice. Please choose 'kmeans' or 'dbscan'.")
+

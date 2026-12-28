@@ -23,7 +23,7 @@ def calculate_centroids(data):
     prev_centroids = centroids.copy() #save previous centroids to check for convergence
     centroids = np.array([data[labels == i].mean(axis=0) for i in range(len(centroids))]) #calculate new centroids as the mean of all datapoints assigned to each cluster
 
-def main(data, k, max_iterations=100):
+def main(data, k, max_iterations):
     initial(data, k)
     for _ in range(max_iterations):
         assign(data)

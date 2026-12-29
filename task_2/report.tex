@@ -1,0 +1,61 @@
+\documentclass[12pt,a4paper]{IEEEtran}
+\usepackage{mathbbol}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage[english]{babel}
+\usepackage{blindtext}
+\usepackage{graphicx}
+\usepackage{float}
+
+\begin{document}
+\title{Report on Task 2}
+\author{}
+\date{ }
+\maketitle
+\noindent  
+\section*{Experiment Setup}
+\subsection*{Datasets and Classifiers}
+\noindent We utilized the Iris dataset, which consists of 150 samples from three species of Iris flowers (setosa, versicolor, and virginica) with four features each. The Breast Cancer Wisconsin dataset contains 569 samples with 30 features each, classified as malignant or benign.
+For classification on those datasets, we implemented the KNN algorithm using Python. Additionally, we employed the Decision Tree Classifier and the KNN classifier from the scikit-learn library for comparison.
+\subsection*{Selection of training and test samples}
+\noindent The datasets were split into training and test sets using an 80-20 ratio. This means that 80\% of the data was used for training the models, while the remaining 20\% was reserved for testing their performance. For reprocedibility, a random seed was set before splitting the datasets.
+\subsection*{How many different runs were executed for a certain training/test split?}
+\noindent Only one run was executed for each training/test split. Thats because KNN is fully deterministic (depending on the ''tie-handling'') on the same data split, meaning that it will always produce the same results given the same input data and parameters. Therefore, multiple runs on the same split would not provide additional insights or variability in the results. For time-measurement purposes we executed multiple runs but we'll come back to that later.
+\subsection*{Optimization of Hyperparameters}
+\noindent For the KNN algorithm, we optimized the hyperparameter 'k', which represents the number of nearest neighbors to consider for classification. Therefore, we evaluated the performance of the KNN classifier (for that we used the scikit-learn implementation because it is faster as we will see later) on the same split dataset for different values of 'k'. Because the Iris dataset and the Breast Cancer Wisconsin dataset both don't have a huge amount of samples and the KNN algorithm is not very computationally expensive, we decided to evaluate all possible values of 'k' from 1 to the number of training samples. One of the values of 'k' that yielded the highest accuracy on the test set was selected as the optimal hyperparameter for the KNN classifier. 
+\subsection*{Testing}
+\noindent For testing the classifiers, we randomly selected 100 different training/test splits (100 random chosen seeds with Replacement), and evaluated the performance of each classifier on each split. The average accuracy and time taken for training and prediction were calculated across all splits to provide a more robust estimate of the classifiers' performance. The time taken for finding hyperparameters was not taken into account for the time measurements.
+
+\section*{Presentation of results}
+\subsection*{Iris Dataset}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{}
+    \caption{}
+\end{figure}
+\noindent As shown in the above figure, the Accuracy of our KNN implementation is comparable to the scikit-learn KNN implementation, but not exactly the same. The Decision Tree Classifier was on average slightly worse than both KNN implementations. In terms of time, our KNN implementation was significantly faster in training time compared to the scikit-learn KNN implementation, but way slower in prediction time. The Decision Tree Classifier was the slowest in training time, even though the difference to scikit-learn KNN was not that big. In prediction time, the Decision Tree Classifier was by far the fastest, with our KNN implementation being more than 100 times slower.
+\subsection*{Breast Cancer Wisconsin Dataset}
+\begin{figure}[H]
+    \centering\textsl{}
+    \includegraphics[width=\linewidth]{times/Breast_Cancer_Dataset_averages.pdf}
+    \caption{Averaged results for Breast Cancer Wisconsin Dataset}
+\end{figure}
+\noindent Similar to the Iris dataset, the Accuracy of our KNN implementation is comparable to the scikit-learn KNN implementation, but not exactly the same. This time the Decision Tree Classifier was on average slightly better than both KNN implementations. In terms of time, our KNN implementation was again significantly faster in training time compared to the scikit-learn KNN implementation and Decision Tree Classifier, but way slower in prediction time.  
+\subsection*{Decision Trees}
+\noindent The Decision Tree Classifier was implemented using the scikit-learn library. Therefore we are able to provide a plot of the Decision Trees we obtained. As they can be different for each split, we just provide one example for each dataset.
+\begin{figure}[H]
+    \subsubsection*{Iris Dataset}
+    \centering
+    \includegraphics[width=\linewidth]{results/decision_tree__iris_dataset.pdf}
+    \caption{Decision Tree for Iris Dataset}
+\end{figure}
+\begin{figure}[H]
+    \subsubsection*{Breast Cancer Wisconsin Dataset}
+    \centering
+    \includegraphics[width=\linewidth]{results/decision_tree__breast_cancer_dataset.pdf}
+    \caption{Decision Tree for Breast Cancer Wisconsin Dataset}
+\end{figure}
+\section*{Discussion of results}
+\noindent 
+
+\end{document}

@@ -12,12 +12,20 @@ class KNNClassifier:
         self.y_train = y
 
     def predict(self, X):
-        predictions = np.full(len(X), 0, dtype=int)
-        for i, x in enumerate(X):
-            distances = [metrics.euclidean(np.asarray(x), np.asarray(x_train)) for x_train in self.X_train]
-            k_indices = sorted(range(len(distances)), key=lambda i: distances[i])[:self.k]
-            k_nearest_labels = [self.y_train[i] for i in k_indices]
-            most_common = max(set(k_nearest_labels), key=k_nearest_labels.count)
-            predictions[i] = most_common
+        predictions = np.full(len(X), 0, dtype=int) #initially set all predictions to 0  
+        for i, x in enumerate(X): 
+            distances = []
+            for j, x_train in enumerate(self.X_train):
+                # collect all distances between current x from test set and all datapoints in training set X_train
+                distance = metrics.euclidean(np.asarray(x), np.asarray(x_train)) 
+                label = self.y_train[j]
+                distances.append((label,distance)) # create list of distances with corresponding label from the datapoint
+            k_nearest=sorted(distances, key=lambda x: x[1])[:self.k] # find the k-nearest point and keep them in a list
+            labels = [k_nearest[i][0] for i in range(len(k_nearest))] # find the labels from before
+            predictions[i] = max(labels, key=labels.count) 
+           
+
+
         return predictions
+
     

@@ -9,49 +9,51 @@ all_neighbors = {}
 
 def initial(data, eps, minpts):
     #Create inital labels and find core points
-    global labels, core_points, non_core_points
-    labels = np.full(len(data), -1, dtype=int) #every datapoint gets a label of -1 (unassigned) at the beginning
+    global labels, core_points, non_core_points, all_neighbors
+    n = data.shape[0] #number of datapoints
+    labels = np.full(n, -1, dtype=int) #every datapoint gets a label of -1 (unassigned) at the beginning
+    all_neighbors = {i: [] for i in range(n)}
 
-    for i in range(data.shape[0]):
-        neighbors = []
-        for j in range(data.shape[0]):
-            if i != j and distance_metric(data[i], data[j]) <= eps:
-                neighbors.append(j)
-        if len(neighbors) + 1 >= minpts: # +1 to include the point itself
-            core_points.add(i)    
-            all_neighbors[i] = neighbors
+    for i in range(n):
+        for j in range(i + 1, n):
+            if distance_metric(data[i], data[j]) <= eps:
+                #save the neighbors of each point in a dictionary for later use
+                all_neighbors[i].append(j)
+                all_neighbors[j].append(i)
+
+    for i in range(n):
+        if len(all_neighbors[i]) + 1 >= minpts: # +1 to include the point itself
+            core_points.add(i)
         else:
             non_core_points.add(i)
-            all_neighbors[i] = neighbors
-
-
 
 
 def expand_cluster(core_idx, cluster_id):
-    neighbors = all_neighbors.get(core_idx, [])
-    #find inital neighbors of the core point and assign them to the current cluster
-    for neighbor in neighbors:
+    neighbors = all_neighbors.get(core_idx, []).copy() #copy the list of neighbors to avoid modifying the original list
+    for neighbor in neighbors: #find inital neighbors of the core point and assign them to the current cluster
         if labels[neighbor] == -1: #if the neighbor is unassigned
             labels[neighbor] = cluster_id #assign the neighbor to the current cluster
 
     #neighbors list acts as a queue to check all neighbors of the core point and their neighbors until there are no more neighbors to check
     while neighbors:
         current_point = neighbors.pop(0)
-        current_neighbors = all_neighbors.get(current_point, [])
-        if len(current_neighbors) >= 1: #at least one neighbor found 
-            for neighbor in current_neighbors:
-                if labels[neighbor] == -1: #if the neighbor is unassigned
-                    labels[neighbor] = cluster_id #assign the neighbor to the current cluster
-                    neighbors.append(neighbor) #add the neighbor to the list of neighbors to be checked
+        if current_point in core_points: # nur Core-Points dürfen das Cluster weiter ausdehnen
+            current_neighbors = all_neighbors.get(current_point, [])
+            if len(current_neighbors) >= 1: #at least one neighbor found 
+                for neighbor in current_neighbors:
+                    if labels[neighbor] == -1: #if the neighbor is unassigned
+                        labels[neighbor] = cluster_id #assign the neighbor to the current cluster
+                        neighbors.append(neighbor) #add the neighbor to the list of neighbors to be checked
 
     return True
 
-def find_cluster(data, eps):
+
+def find_cluster():
     global labels, core_points, non_core_points
     cluster_id = 1
     for core_idx in core_points: 
         if labels[core_idx] == -1: #if the core point is unassigned
-            if expand_cluster(core_idx, cluster_id, data, eps):
+            if expand_cluster(core_idx, cluster_id): # nur 2 Argumente übergeben
                 cluster_id += 1 #continue to the next cluster id if the current cluster has been expanded
 
     #after checking all core points, assign non-core points to the cluster of the nearest core point 
@@ -70,9 +72,8 @@ def find_cluster(data, eps):
     return cluster_id  # Return the number of clusters found        
 
 
-
+# calculate the centroids of the clusters based on the assigned labels, used for visualization of the clusters in the image
 def calculate_centroids(data, cluster_id):
-
     centroids = np.zeros((cluster_id, data.shape[1]), dtype=float)
     counts = np.zeros(cluster_id, dtype=int)
     for i in range(data.shape[0]):
@@ -88,7 +89,7 @@ def calculate_centroids(data, cluster_id):
 
 
 def main(data, eps, minpts, metric):
-
+    data = data.astype(np.float64)  # prevents underflow errors when calculating distances
     distance_metrics = {
             'euclidean': metrics.euclidean,
             'manhattan': metrics.manhattan,
@@ -99,25 +100,9 @@ def main(data, eps, minpts, metric):
     distance_metric = distance_metrics.get(metric)
 
     initial(data, eps, minpts)
-    cluster_id =find_cluster(data, eps)
-    centroids = calculate_centroids(data, cluster_id)  # Example: Calculate centroid for cluster_id 1
-
-    
-    #print(labels)
-    # print("---------------------------")
-    # print(core_points)
-    # print("---------------------------")
-    # print(non_core_points) 
-    # print(all_neighbors)
-
-
-    #For Debugging
-    #print("Core Points:", np.asarray(core_points))
-    # print("Non-Core Points:", np.asarray(non_core_points))
-    # print("------------------------")
-    # for point in data:
-    #     print("Point:", point, "Label:", labels[np.where((data == point).all(axis=1))[0][0]])
+    cluster_id = find_cluster()
+    centroids = calculate_centroids(data, cluster_id)
     
     return labels, centroids
 
-#main(np.array([(1,1),(1,2),(1,3),(1.5,1.5),(2,1),(2,2),(3,1.5),(3,2),(10,5),(10,6),(10.5,5),(11,6),(10.5,7),(11.5,5),(2,10),(5,5)]), eps=2, minpts=5)
+

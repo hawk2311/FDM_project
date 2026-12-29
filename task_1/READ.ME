@@ -1,0 +1,20 @@
+To start the Clustering use the clustering.py in "src" directory with the Python interpreter as follows:
+
+With DBSCAN (example): 
+python3 clustering.py -i ../images/giraffe.jpeg -a dbscan -e 5 -m 20 -o ../images/output_dbscan.jpg -d 30
+
+With K-Means (example):
+python3 clustering.py -i ../images/giraffe.jpeg -a kmeans -k 5 -o ../images/output_kmeans.jpg -d 15 
+
+Flags available to be set:
+- '-i','--image' : Path to the input image.
+- '-a','--algorithm' : Clustering algorithm to use (kmeans, dbscan).
+- '-k','--k' : Number of clusters for k-means.
+- '-e','--eps' : Epsilon parameter for DBSCAN.
+- '-m','--minpts' : Minimum points parameter for DBSCAN.
+- '-M','--metric' : Metric to use (euclidean, manhattan, maximum).
+- '-I','--max_iters' : Maximum iterations for k-means.
+- '-o','--output_path' : Path to save the clustered image.
+- '-d','--downsample' : Downsampling factor for the image.
+
+Images are saved in "./images" but also can be saved somewhere else as long as the path to the image is provided. 

@@ -2,7 +2,7 @@
 
 import image_conversion
 import kmeans
-import dbscan
+import dbscan_new
 import argparse
 import numpy as np
 
@@ -32,11 +32,11 @@ if __name__ == "__main__":
     pixel_data, shape = image_conversion.image_as_vector(args.image, args.downsample)
 
     if args.algorithm == 'kmeans':
-        centroids, labels = kmeans.main(pixel_data, args.k, args.max_iters)
+        centroids, labels = kmeans.main(pixel_data, args.k, args.max_iters, args.metric)
         image_conversion.image_after_kmeans(labels, centroids, shape, args.output_path)
     elif args.algorithm == 'dbscan':
-        labels = dbscan.main(pixel_data, args.eps, args.minpts)
-        image_conversion.image_after_dbscan(labels, pixel_data, shape, args.output_path)
+        labels, centroids = dbscan_new.main(pixel_data, args.eps, args.minpts, args.metric)
+        image_conversion.image_after_kmeans(labels, centroids, shape, args.output_path)
     else:
         print("Invalid algorithm choice. Please choose 'kmeans' or 'dbscan'.")
 

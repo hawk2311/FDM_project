@@ -15,15 +15,24 @@ def initial(data, k):
 
 def assign(data):
     global labels
-    #TODO metric as parameter 
-    labels = np.array([np.argmin([metrics.euclidean(point, centroid) for centroid in centroids]) for point in data]) #give datapoint the label of the closest centroid
+    labels = np.array([np.argmin([distance_metric(point, centroid) for centroid in centroids]) for point in data]) #give datapoint the label of the closest centroid
 
 def calculate_centroids(data):
     global centroids, prev_centroids
     prev_centroids = centroids.copy() #save previous centroids to check for convergence
     centroids = np.array([data[labels == i].mean(axis=0) for i in range(len(centroids))]) #calculate new centroids as the mean of all datapoints assigned to each cluster
 
-def main(data, k, max_iterations):
+def main(data, k, max_iterations, metric):
+
+    distance_metrics = {
+                'euclidean': metrics.euclidean,
+                'manhattan': metrics.manhattan,
+                'maximum': metrics.maximum
+            }
+             
+    global distance_metric
+    distance_metric = distance_metrics.get(metric)
+
     initial(data, k)
     for _ in range(max_iterations):
         assign(data)

@@ -1,0 +1,40 @@
+=== SYSTEM- & EXPERIMENT-ENVIRONMENT ===
+Python-Version: 3.13.2
+OS: Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+Amount of runs per dataset (N_RUNS): 3
+Seeds: [42, 43, 44]
+KNN Grid: [1, 3, 5, 7, 9, 11]
+DT Grid: {'max_depth': [3, 5, 10, None], 'criterion': ['gini', 'entropy']}
+
+=== DATASET: Titanic Survival ===
+Gesamt-Samples: 1309
+Features: 8 | Fehlende Werte (imputiert): 266
+Class distribution (gesamt): {0: 809, 1: 500}
+Split: Stratified Train/Test-Split (80%/20%) (Train: 1047, Test: 262)
+Optimized k (5-Fold CV): 11 (CV-Acc: 0.7898)
+All KNN CV-Scores: {1: np.float64(0.7049), 3: np.float64(0.7717), 5: np.float64(0.7841), 7: np.float64(0.7879), 9: np.float64(0.7793), 11: np.float64(0.7898)}
+Optimized DT-Parameter: {'criterion': 'gini', 'max_depth': 3} (CV-Acc: 0.8071)
+
+=== DATASET: MNIST ===
+Gesamt-Samples: 70000
+Features: 784 | Fehlende Werte (imputiert): 0
+Class distribution (gesamt): {0: 6903, 1: 7877, 2: 6990, 3: 7141, 4: 6824, 5: 6313, 6: 6876, 7: 7293, 8: 6825, 9: 6958}
+Split: Stratified Subset (2000 Train / 500 Test aus 70000 Samples) (Train: 2000, Test: 500)
+Optimized k (5-Fold CV): 1 (CV-Acc: 0.9195)
+All KNN CV-Scores: {1: np.float64(0.9195), 3: np.float64(0.91), 5: np.float64(0.908), 7: np.float64(0.902), 9: np.float64(0.9), 11: np.float64(0.898)}
+Optimized DT-Parameter: {'criterion': 'entropy', 'max_depth': 10} (CV-Acc: 0.7130)
+
+=== Summary (Mean-Std) ===
+                                Accuracy           Train Time (s)               Predict Time (s)          
+                                    mean       std           mean           std             mean       std
+Dataset          Classifier                                                                               
+Titanic Survival Custom KNN     0.810433  0.019586       0.000002  5.965813e-07         1.189305  0.056872
+                 Sklearn KNN    0.810433  0.019586       0.001571  4.737762e-04         0.006443  0.004241
+                 Decision Tree  0.839695  0.006611       0.001913  3.248351e-04         0.000305  0.000241
+MNIST            Custom KNN     0.906667  0.004163       0.000002  4.028597e-07         5.533528  0.231184
+                 Sklearn KNN    0.906667  0.004163       0.001307  1.657701e-04         0.056520  0.020309
+                 Decision Tree  0.731333  0.024028       0.313674  1.049234e-02         0.000635  0.000048
+
+=== SPEEDUP (Custom KNN Pred Time / Sklearn KNN Pred Time) ===
+Titanic Survival: Sklearn KNN is approximately 184.6x faster in the prediction.
+MNIST: Sklearn KNN is approximately 97.9x faster in the prediction.

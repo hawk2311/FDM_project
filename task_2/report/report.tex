@@ -1,0 +1,148 @@
+\documentclass[12pt,a4paper]{IEEEtran}
+\usepackage{mathbbol}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage[english]{babel}
+\usepackage{blindtext}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+
+\begin{document}
+\title{Report on Task 2}
+\author{Michael Garbsch, Dennis Frank}
+\date{}
+\maketitle
+\noindent  
+
+\section*{Experiment Setup}
+
+\subsection*{Datasets and Classifiers}
+\noindent The task was to train and test our own implementation of a KNN Classifier on two datasets. The chosen datasets are the Titanic and the MNIST datasets.
+Moreover, we should compare the results of our classifier with two other classifiers. One is the KNN Classifier and the other one is a Decision Tree Classifier, both provided by scikit-learn.\\
+The Titanic dataset is about the survival of passengers of the Titanic in relation to properties of the passengers. This means it is a binary classification, whether somebody survived (class 1) or not (class 0). The original Kaggle description lists 891 training samples and 12 features like the class, sex or age of the passengers. In our experiment, we loaded the combined version from OpenML, which contains 1309 samples in total (809 did not survive, 500 survived). We selected the most relevant features (\texttt{pclass}, \texttt{sex}, \texttt{age}, \texttt{sibsp}, \texttt{parch}, \texttt{fare}, \texttt{embarked}). After encoding \texttt{sex} as binary and applying one-hot encoding to \texttt{embarked} (dropping the first column), we ended up with 8 features. Because the dataset had 266 missing values in total, we filled them using median imputation and scaled the features with \texttt{StandardScaler} so that large values like \texttt{fare} do not dominate the Euclidean distance.\\
+The MNIST dataset is about classifying hand-written numbers ranging from 0 to 9 (10 classes). It consists of 70000 grayscale images, each 28x28 pixels, which results in 784 features per image. The pixel values were scaled to the range $[0, 1]$ by dividing by 255.0. There were no missing values in this dataset.
+
+\subsection*{Selection of training and test samples}
+The Titanic dataset was split into an 80-20 ratio using a stratified split. This means that 80\% of the data (1047 samples) was used for training and 20\% (262 samples) was used for testing, while keeping the class distribution the same in both sets. Both the median imputer and the standard scaler were fitted only on the training data and then applied to the test data to avoid data leakage.\\
+For the MNIST dataset, running our own Python KNN implementation on all 70000 samples would take a very long time because of the nested loops. Therefore, we used a stratified subset of 2000 training samples and 500 test samples from the full dataset.
+
+\subsection*{How many different runs were executed for a certain training/test split?}
+For both datasets, we executed 3 different runs (\texttt{N\_RUNS = 3}) with different random seeds (\texttt{42}, \texttt{43}, and \texttt{44}) to generate three different stratified train/test splits. For each classifier and dataset, we recorded the accuracy, training time, and prediction time on every run and computed the mean and standard deviation.
+
+\subsection*{Optimization of Hyperparameters}
+To find suitable hyperparameters without touching the test set, we used 5-fold cross-validation (\texttt{GridSearchCV}) on the training split of the first run (seed 42).\\
+For the KNN classifiers, we tested the number of neighbors $k \in \{1, 3, 5, 7, 9, 11\}$. On the Titanic dataset, the best value was $k = 11$ with a mean CV accuracy of 0.7898. On the MNIST dataset, $k = 1$ performed best with a mean CV accuracy of 0.9195. The tuning curves are shown in Figures~\ref{fig:tuning_titanic} and~\ref{fig:tuning_mnist}.\\
+For the Decision Tree classifier, we searched over \texttt{max\_depth} $\in \{3, 5, 10, \text{None}\}$ and \texttt{criterion} $\in \{\text{gini}, \text{entropy}\}$. On Titanic, the best parameters were \texttt{criterion = 'gini'} and \texttt{max\_depth = 3} (mean CV accuracy 0.8071). On MNIST, the best parameters were \texttt{criterion = 'entropy'} and \texttt{max\_depth = 10} (mean CV accuracy 0.7130).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/tuning_knn_titanic_survival.png}
+    \caption{KNN Hyperparameter Tuning (5-Fold CV) on the Titanic dataset.}
+    \label{fig:tuning_titanic}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/tuning_knn_mnist.png}
+    \caption{KNN Hyperparameter Tuning (5-Fold CV) on the MNIST dataset.}
+    \label{fig:tuning_mnist}
+\end{figure}
+
+\subsection*{Testing}
+All experiments were run on Linux with Python 3.13.2. Training and prediction runtimes were measured using \texttt{time.perf\_counter()}. The confusion matrices and model visualizations shown below were generated from the first run (seed 42).
+
+\section*{Presentation of results}
+Table~\ref{tab:summary} summarizes the mean accuracy, training time, and prediction time (along with standard deviations) across all 3 runs for both datasets and all three classifiers.
+
+\begin{table}[H]
+    \centering
+    \caption{Mean and standard deviation of Accuracy, Training Time, and Prediction Time over 3 runs.}
+    \label{tab:summary}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{llccc}
+        \toprule
+        \textbf{Dataset} & \textbf{Classifier} & \textbf{Accuracy} & \textbf{Train Time (s)} & \textbf{Predict Time (s)} \\
+        \midrule
+        Titanic Survival & Custom KNN    & $0.8104 \pm 0.0196$ & $0.000002 \pm 0.000001$ & $1.1893 \pm 0.0569$ \\
+        Titanic Survival & Sklearn KNN   & $0.8104 \pm 0.0196$ & $0.001571 \pm 0.000474$ & $0.0064 \pm 0.0042$ \\
+        Titanic Survival & Decision Tree & $0.8397 \pm 0.0066$ & $0.001913 \pm 0.000325$ & $0.0003 \pm 0.0002$ \\
+        \midrule
+        MNIST & Custom KNN    & $0.9067 \pm 0.0042$ & $0.000002 \pm 0.000000$ & $5.5335 \pm 0.2312$ \\
+        MNIST & Sklearn KNN   & $0.9067 \pm 0.0042$ & $0.001307 \pm 0.000166$ & $0.0565 \pm 0.0203$ \\
+        MNIST & Decision Tree & $0.7313 \pm 0.0240$ & $0.313674 \pm 0.010492$ & $0.0006 \pm 0.0000$ \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\subsection*{Titanic Dataset}
+On the Titanic dataset, both KNN implementations reached an identical mean accuracy of 0.8104 (0.7939 in run 1). The Decision Tree performed best with a mean accuracy of 0.8397 (0.8359 in run 1). The confusion matrices for run 1 are shown in Figures~\ref{fig:cm_tit_custom} to~\ref{fig:cm_tit_dt}. In addition, Figure~\ref{fig:dt_tree} shows the trained Decision Tree (depth 3) and Figure~\ref{fig:dt_fi} shows the feature importances, which highlight \texttt{sex} and \texttt{pclass} as the most influential features.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/cm_titanic_survival_custom_knn.png}
+    \caption{Confusion Matrix Custom KNN Classifier (Titanic, run 1).}
+    \label{fig:cm_tit_custom}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/cm_titanic_survival_sklearn_knn.png}
+    \caption{Confusion Matrix sklearn KNN Classifier (Titanic, run 1).}
+    \label{fig:cm_tit_sklearn}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/cm_titanic_survival_decision_tree.png}
+    \caption{Confusion Matrix sklearn Decision Tree (Titanic, run 1).}
+    \label{fig:cm_tit_dt}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/dt_tree_titanic.png}
+    \caption{Trained Decision Tree on the Titanic dataset (max. depth 3).}
+    \label{fig:dt_tree}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/dt_feature_importances_titanic.png}
+    \caption{Feature importances of the Decision Tree on the Titanic dataset.}
+    \label{fig:dt_fi}
+\end{figure}
+
+\subsection*{MNIST Dataset}
+On the MNIST subset, both KNN classifiers again achieved identical accuracy with a mean of 0.9067 (0.9020 in run 1). The Decision Tree reached a lower mean accuracy of 0.7313 (0.7300 in run 1). The confusion matrices for run 1 are shown in Figures~\ref{fig:cm_mnist_custom} to~\ref{fig:cm_mnist_dt}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/cm_mnist_custom_knn.png}
+    \caption{Confusion Matrix Custom KNN Classifier (MNIST, run 1).}
+    \label{fig:cm_mnist_custom}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/cm_mnist_sklearn_knn.png}
+    \caption{Confusion Matrix sklearn KNN Classifier (MNIST, run 1).}
+    \label{fig:cm_mnist_sklearn}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../results/cm_mnist_decision_tree.png}
+    \caption{Confusion Matrix sklearn Decision Tree (MNIST, run 1).}
+    \label{fig:cm_mnist_dt}
+\end{figure}
+
+\section*{Discussion of results}
+Looking at the accuracy, our custom KNN implementation matches the scikit-learn KNN classifier completely on both datasets and across all three runs (0.8104 on Titanic and 0.9067 on MNIST). The confusion matrices for both KNN variants are also identical, which confirms that our distance calculation, sorting, and majority voting work correctly.\\
+Comparing KNN to the Decision Tree shows an interesting contrast between the two datasets. On the small tabular Titanic dataset, the Decision Tree achieves the highest accuracy (0.8397) and the lowest variance across runs ($\pm 0.0066$). As visible in the tree plot and feature importances, clear rules based primarily on \texttt{sex}, \texttt{pclass}, and \texttt{age} separate the survival classes well. On the high-dimensional MNIST image dataset, however, the Decision Tree drops to 0.7313 accuracy while KNN achieves 0.9067. Single axis-aligned splits on individual pixels struggle to capture the visual similarity of handwritten digits, whereas KNN directly compares the entire image vector using Euclidean distance.\\
+In terms of runtime, the differences between the implementations are very clear. Both KNN variants are lazy learners, so training takes almost no time. Our custom KNN only stores the references to the training arrays (around $1.6\,\mu\text{s}$ on Titanic and $2.2\,\mu\text{s}$ on MNIST), while scikit-learn takes around 1.3--1.6\,ms to set up its internal search structure. The Decision Tree needs noticeably longer to train, especially on MNIST (0.3137\,s) because it has to evaluate splits across 784 features.\\
+During prediction, however, our custom KNN is much slower than both scikit-learn models. Because it uses two nested Python \texttt{for}-loops to calculate the Euclidean distance between every test and training sample, it takes 1.1893\,s on Titanic and 5.5335\,s on MNIST. The scikit-learn KNN is approximately \textbf{184.6x faster} on Titanic (0.0064\,s) and \textbf{97.9x faster} on MNIST (0.0565\,s) thanks to optimized C/Cython code and vectorized computations. The Decision Tree is by far the fastest at prediction time on both datasets (0.0003\,s on Titanic and 0.0006\,s on MNIST), because predicting a sample only requires traversing a few simple threshold checks down the tree.\\
+In conclusion, our custom KNN classifier produces accurate results that agree with scikit-learn, but for larger or higher-dimensional datasets, optimized implementations like scikit-learn are necessary to keep prediction times practical.
+
+\end{document}
